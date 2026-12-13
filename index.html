@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Synthetic retail stock redistribution policy lab"><title>Retail Transfer Map</title><link rel="stylesheet" href="style.css"></head><body>
+<header><span class="seal" aria-hidden="true">↳</span><div><p>THE STOCKROOM ATLAS · EXPERIMENT 01</p><h1>Retail Transfer Map</h1></div><mark>SIMULATED STOCK ONLY</mark></header>
+<main>
+<p class="lede">Move whole cases to stores running short without stripping donor stock. Compare the routes that ship first with the routes that preserve the most contribution.</p>
+<form id="settings">
+<fieldset><legend>Dispatch constraints</legend><div class="fields">
+<label>Snapshot day <output id="day-val"></output><input name="day" type="range" min="1" max="168" value="168"></label>
+<label>Receive district<select name="district"><option>All</option><option>North</option><option>Central</option><option>South</option><option>Coast</option></select></label>
+<label>Product family<select name="category"><option>All</option><option>Essentials</option><option>Home</option><option>Travel</option></select></label>
+<label>Donor floor (days) <output id="floor-val"></output><input name="floor" type="range" min="1" max="9" value="3"></label>
+<label>Recipient target (days) <output id="target-val"></output><input name="target" type="range" min="1" max="10" value="4"></label>
+<label>Maximum transit<select name="eta"><option value="1">1 day</option><option value="2">2 days</option><option value="3" selected>3 days</option><option value="4">4 days</option><option value="5">5 days</option></select></label>
+<label>Freight budget (USD) <output id="budget-val"></output><input name="budget" type="range" min="0" max="1200" step="25" value="250"></label>
+<label>Dispatch priority<select name="policy"><option value="distance">Earliest arrival</option><option value="value">Highest unit contribution</option></select></label>
+</div></fieldset>
+</form>
+<section class="chg"><h2>What changed?</h2><p id="change"></p><span id="announce" class="sr" aria-live="polite"></span></section>
+<div class="atlas">
+<section class="map-area"><div class="map-head"><div><p class="eyebrow">FIG. A / DISPATCH GRID</p><h2>Where stock moves</h2></div><button id="reset" type="button">Reset to baseline</button></div>
+<div class="map-wrap"><svg id="map" viewBox="0 0 535 365" role="img" aria-labelledby="chart-title chart-desc"><title id="chart-title">Dispatch map, schematic</title><desc id="chart-desc">A matching accessible route table follows the map.</desc></svg></div>
+<p id="legend">Arrows show the largest active routes; line weight shows units moved. Dots are stores. Select a district above to scope receiving demand.</p></section>
+<aside class="slip"><p class="eyebrow">DISPATCH SLIP</p><h2>Policy face-off</h2><p>Same snapshot, scope and constraints. Only the routing priority changes.</p><div id="comparison"></div><p id="shortfall"></p><p class="note">Contribution is a modeled margin proxy after freight. This is not booked profit or a global optimum.</p></aside>
+</div>
+<section class="evidence"><div class="map-head"><div><p class="eyebrow">FIG. B / AUDIT ROWS</p><h2>Transfer evidence</h2></div><button id="csv" type="button">Download full CSV</button></div><p id="table-note"></p><div class="scroll-table" role="region" aria-label="Transfer evidence table" tabindex="0"><table><thead><tr><th scope="col">Store route</th><th scope="col">SKU</th><th scope="col">Units / case pack</th><th scope="col">Transit</th><th scope="col">Freight</th><th scope="col">Contribution</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<footer>Fictional locations and records. Stock transfers and scenarios never leave this browser.</footer>
+</main><script type="module" src="app.mjs"></script></body></html>
