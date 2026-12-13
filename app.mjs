@@ -3,22 +3,65 @@ const $=id=>document.getElementById(id),form=$('settings');
 const labels={day:'Snapshot day',district:'Receiving district',category:'Product family',floor:'Donor floor',target:'Recipient target',eta:'Maximum transit',budget:'Freight budget',policy:'Dispatch priority'};
 const policies={distance:'Earliest arrival',value:'Highest unit contribution'};
 let previous=null, current=null, timer;
+const map=$('map'), replay=$('replay-flow');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let routeKey=null, paintKey=null, pending=false, motion=[];
+let onScreen=!('IntersectionObserver' in window);
+function stopFlow(){for(const a of motion)a.cancel();motion=[];}
+function playFlow(){
+ if(!pending||!onScreen||reduce.matches||replay.disabled)return;
+ pending=false;stopFlow();
+ for(const pulse of map.querySelectorAll('[data-flow-pulse]')){
+  if(typeof pulse.animate!=='function')continue;
+  motion.push(pulse.animate([
+   {opacity:0,strokeDashoffset:.18},
+   {opacity:1,strokeDashoffset:.02,offset:.18},
+   {opacity:.74,strokeDashoffset:-.76,offset:.82},
+   {opacity:0,strokeDashoffset:-1.03}
+  ],{duration:+pulse.dataset.flowMs,delay:+pulse.dataset.flowDelay,easing:'linear'}));
+ }
+}
+if('IntersectionObserver' in window){
+ const observer=new IntersectionObserver(entries=>{
+  onScreen=entries[0].isIntersecting;
+  if(onScreen)playFlow();
+ },{threshold:.2});
+ observer.observe(map);
+}
+replay.addEventListener('click',()=>{pending=true;playFlow();});
+reduce.addEventListener?.('change',()=>{
+ stopFlow();pending=false;replay.disabled=reduce.matches||!map.querySelector('[data-flow-pulse]');
+});
 const read=()=>{const d=new FormData(form);return Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,typeof v==='number'?Number(d.get(k)):d.get(k)]));};
 const val=(kind,x)=>kind==='policy'?policies[x]:kind==='budget'?'$'+x:['floor','target','eta'].includes(kind)?x+' days':x;
 function el(name,text){const a=document.createElement(name);a.textContent=text;return a;}
 function draw(r,o){
- const map=$('map'), markup=[];
+ const markup=[];
  markup.push('<defs><marker id="arrow" markerUnits="userSpaceOnUse" viewBox="0 0 5 5" markerWidth="10" markerHeight="10" refX="4.5" refY="2.5" orient="auto"><path d="M0 0L5 2.5L0 5Z" fill="#774168"/></marker></defs>');
  const sBy=new Map(stores.map(x=>[x.id,x])), count=new Map();
- for(const a of r.lines){const k=a.sourceId+'>'+a.destinationId;const current=count.get(k)||{a:a.sourceId,b:a.destinationId,q:0};current.q+=a.qty;count.set(k,current);}
+ for(const a of r.lines){const k=a.sourceId+'>'+a.destinationId;const current=count.get(k)||{a:a.sourceId,b:a.destinationId,q:0,days:a.days};current.q+=a.qty;count.set(k,current);}
  const routes=[...count.values()].sort((a,b)=>b.q-a.q||a.a-b.a||a.b-b.b);
+ const visible=routes.slice(0,12).map((route,rank)=>({...route,rank}));
+ const nextKey=visible.map(({a,b,q,days})=>[a,b,q,days].join(':')).join('|');
+ const paint=nextKey+'#'+o.district+'#'+routes.length;
+ if(paint===paintKey&&routeKey===nextKey)return;
+ const changed=routeKey!==nextKey;
+ paintKey=paint;routeKey=nextKey;
+ stopFlow();
+ replay.disabled=reduce.matches||!visible.length;
+ pending=changed&&visible.length>0&&!reduce.matches;
+ const max=visible[0]?.q||1;
+ const description=visible.slice(0,3).map(({a,b,q})=>sBy.get(a).name+' → '+sBy.get(b).name+': '+q+' units').join('; ');
+ $('chart-desc').textContent=visible.length?'Largest drawn lanes: '+description+'. Arrow thickness shows relative units within this view. The audit table gives SKU-level evidence.':'No active routes for these selections. The current snapshot remains visible.';
  for(let i=0;i<4;i++){
   const y=30+i*77, district=stores[i*5].district, inScope=o.district==='All'||o.district===district;
   markup.push(`<rect x="12" y="${y}" width="510" height="69" rx="2" fill="${inScope?'#efdba82b':'#dcced347'}"/><path d="M13 ${y+70}H522" stroke="#8b667b" stroke-opacity=".38" stroke-dasharray="3 5"/><text x="19" y="${y+14}" fill="#58415a" font-size="10" font-family="monospace" letter-spacing="1.1">${district.toUpperCase()}</text>`);
  }
- for(const {a,b,q} of routes.slice(0,12).reverse()){
+ for(const {a,b,q,days,rank} of [...visible].reverse()){
   const s=sBy.get(a),d=sBy.get(b), dx=d.x-s.x,dy=d.y-s.y, v=Math.hypot(dx,dy),tx=d.x-10*dx/v,ty=d.y-10*dy/v;
-  markup.push(`<path d="M${s.x} ${s.y}Q${(s.x+d.x)/2+dy*.17} ${(s.y+d.y)/2-dx*.17} ${tx} ${ty}" fill="none" stroke="#774168" stroke-width="${Math.min(7,1+Math.sqrt(q)/2.6)}" stroke-opacity=".65" marker-end="url(#arrow)"><title>${s.name} to ${d.name}: ${q} units</title></path>`);
+  const path=`M${s.x} ${s.y}Q${(s.x+d.x)/2+dy*.17} ${(s.y+d.y)/2-dx*.17} ${tx} ${ty}`;
+  const width=1.6+4.4*Math.sqrt(q/max);
+  markup.push(`<path class="lane-direction" data-units="${q}" d="${path}" fill="none" stroke="#774168" stroke-width="${width}" stroke-opacity=".72" marker-end="url(#arrow)"><title>${s.name} to ${d.name}: ${q} units in ${days} transit days</title></path><path class="lane-pulse" aria-hidden="true" data-flow-pulse="" data-flow-ms="${610+Math.min(days,5)*83}" data-flow-delay="${rank*17}" d="${path}" pathLength="1" stroke-width="${Math.max(1.4,width*.57)}"/>`);
  }
  for(const {x,y,name,district} of stores){
   const active=o.district==='All'||district===o.district;
@@ -26,7 +69,8 @@ function draw(r,o){
  }
  map.querySelectorAll(':scope > :not(title):not(desc)').forEach(e=>e.remove());
  map.insertAdjacentHTML('beforeend',markup.join(''));
- $('legend').textContent=routes.length?`Showing ${Math.min(routes.length,12)} of ${routes.length} active store routes. Thicker arrows represent more units. The transfers below list SKU-level evidence.`:'No eligible transfers under these constraints. Increase budget or transit, or compare a different snapshot.';
+ $('legend').textContent=routes.length?`Showing ${Math.min(routes.length,12)} of ${routes.length} active store routes. Thicker arrows represent more units within this view. Brief pulses show travel direction, not speed or unit count. The transfers below list SKU-level evidence.`:'No eligible transfers under these constraints. Increase budget or transit, or compare a different snapshot.';
+ playFlow();
 }
 function update(event){
  const o=read();for(const k of ['day','floor','target','budget'])$(k+'-val').textContent=val(k,o[k]);

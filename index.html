@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Synthetic retail stock redistribution policy lab"><title>Retail Transfer Map</title><link rel="stylesheet" href="style.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Synthetic retail stock redistribution policy lab"><title>Retail Transfer Map</title><link rel="stylesheet" href="style.css?v=dec14-visual"></head><body>
 <header><span class="seal" aria-hidden="true">↳</span><div><p>THE STOCKROOM ATLAS · EXPERIMENT 01</p><h1>Retail Transfer Map</h1></div><mark>SIMULATED STOCK ONLY</mark></header>
 <main>
 <p class="lede">Move whole cases to stores running short without stripping donor stock. Compare the routes that ship first with the routes that preserve the most contribution.</p>
@@ -16,11 +16,11 @@
 </form>
 <section class="chg"><h2>What changed?</h2><p id="change"></p><span id="announce" class="sr" aria-live="polite"></span></section>
 <div class="atlas">
-<section class="map-area"><div class="map-head"><div><p class="eyebrow">FIG. A / DISPATCH GRID</p><h2>Where stock moves</h2></div><button id="reset" type="button">Reset to baseline</button></div>
+<section class="map-area"><div class="map-head"><div><p class="eyebrow">FIG. A / DISPATCH GRID</p><h2>Where stock moves</h2></div><div class="map-actions"><button id="replay-flow" type="button" disabled>Replay flow</button><button id="reset" type="button">Reset to baseline</button></div></div>
 <div class="map-wrap"><svg id="map" viewBox="0 0 535 365" role="img" aria-labelledby="chart-title chart-desc"><title id="chart-title">Dispatch map, schematic</title><desc id="chart-desc">A matching accessible route table follows the map.</desc></svg></div>
 <p id="legend">Arrows show the largest active routes; line weight shows units moved. Dots are stores. Select a district above to scope receiving demand.</p></section>
 <aside class="slip"><p class="eyebrow">DISPATCH SLIP</p><h2>Policy face-off</h2><p>Same snapshot, scope and constraints. Only the routing priority changes.</p><div id="comparison"></div><p id="shortfall"></p><p class="note">Contribution is a modeled margin proxy after freight. This is not booked profit or a global optimum.</p></aside>
 </div>
 <section class="evidence"><div class="map-head"><div><p class="eyebrow">FIG. B / AUDIT ROWS</p><h2>Transfer evidence</h2></div><button id="csv" type="button">Download full CSV</button></div><p id="table-note"></p><div class="scroll-table" role="region" aria-label="Transfer evidence table" tabindex="0"><table><thead><tr><th scope="col">Store route</th><th scope="col">SKU</th><th scope="col">Units / case pack</th><th scope="col">Transit</th><th scope="col">Freight</th><th scope="col">Contribution</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 <footer>Interactive sample: 20 fictional stores and 60 SKUs. Scenarios stay in this browser. The repository generator reproduces the full 6,642,720-fact study.</footer>
-</main><script type="module" src="app.mjs"></script></body></html>
+</main><script type="module" src="app.mjs?v=dec14-visual"></script></body></html>
