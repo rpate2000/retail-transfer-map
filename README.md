@@ -12,7 +12,7 @@ A regional retail team has shelf gaps, surplus stock and a fixed freight budget.
 
 ## The decision
 
-At snapshot day 168 with a $250 freight budget, donor floor of three days, recipient target of four days and a three-day transit cap:
+In the browser sample at snapshot day 168 with a $250 freight budget, donor floor of three days, recipient target of four days and a three-day transit cap:
 
 | Dispatch priority | Units moved | Freight | Modeled contribution after freight | Evidence lines |
 |---|---:|---:|---:|---:|
@@ -31,13 +31,20 @@ Here the contribution-first rule gives up 90 moved units to increase modeled con
 
 ## Data and technical evidence
 
-`201,600` store–SKU–day positions (168 × 20 × 60) + `63,840` directed lane–day facts (168 × 20 × 19) = **265,440 synthetic fact rows**. The generator is seeded and reproducible. The browser computes one selected day locally from the same generator; no oversized extracts or external dependencies are required.
+| Profile | Grain and dimensions | Stock positions | Directed lane-day facts | Total facts |
+|---|---|---:|---:|---:|
+| **Full reproducible study** | 168 daily snapshots; 60 fictional stores; 600 fictional SKUs | 6,048,000 | 594,720 | **6,642,720** |
+| Interactive browser sample | 168 daily snapshots; 20 fictional stores; 60 fictional SKUs; one selected day computed on demand | 201,600 | 63,840 | 265,440 |
+
+Positions have one key per day, store and SKU; directed lanes have independent day/source/destination keys, transit time, freight rate and open status. The full run expands the same warehouse model to 40 additional fictional store locations and 540 additional SKUs, then runs both allocation policies against the full day-168 partition. It streams facts to CSV in bounded chunks and records counts and policy outputs in a generated manifest. The browser intentionally uses only the smaller linked profile; no oversized raw extracts are committed.
+
+The independently checked **full** replay at day 168 under the same $250/three-day settings moved **860 units** for **$8,311.80** modeled contribution (earliest arrival) versus **622 units** for **$12,553.80** (highest unit contribution). Freight was $249.40 and $249.36, respectively. The full-volume key audit verified all 6,642,720 rows, and the separate SQLite checks validated 59 and 54 decision lines against the underlying day partition.
 
 | Skill demonstrated | Working evidence |
 |---|---|
 | Inventory analysis, stock-cover assumptions, allocation design | [Model and constraint ordering](model.mjs), [decision baselines](model.test.mjs) |
 | Operations data modeling and reproducibility | [Day/store/SKU and day/source/destination generator](generate.mjs) |
-| SQL validation and controls | [SQL lineage rejoin and aggregate guards](audit.sql), [stdlib SQLite runner](audit.py) |
+| SQL validation and controls | [SQL lineage rejoin and aggregate guards](audit.sql), [stdlib SQLite runner](audit.py), [full-volume sequence and key audit](check_scale.py) |
 | Dashboard and data storytelling | [Semantic page](index.html), [decision controls, map and export](app.mjs), [design and responsive layout](style.css) |
 | Excel-friendly evidence | UTF‑8 CSV with full rows, scenario metadata, minor-unit cents and independent comparison total |
 
@@ -47,11 +54,17 @@ Here the contribution-first rule gives up 90 moved units to increase modeled con
 python3 -m http.server 8000 --directory docs
 # Open http://localhost:8000
 node --test
-node tools/generate.mjs generated
-python3 tools/audit.py generated day168-earliest.csv
-python3 tools/audit.py generated day168-contribution.csv
+node tools/generate.mjs
+python3 tools/audit.py generated/demo day168-earliest.csv
+python3 tools/audit.py generated/demo day168-contribution.csv
+
+# Materialize and independently audit all 6,642,720 underlying synthetic facts.
+node tools/generate.mjs --full
+python3 tools/check_scale.py generated/full
+python3 tools/audit.py generated/full day168-earliest.csv
+python3 tools/audit.py generated/full day168-contribution.csv
 ```
 
-Browser modules require HTTP rather than opening the HTML file directly. Node 20+ and Python 3.10+ suffice; no third-party runtime packages. Import the downloaded CSV into Excel with **Data → From Text/CSV** to preserve identifiers and choose column types. The SQL audit checks exported evidence against the source; it does not claim the chosen rows are globally optimal.
+Browser modules require HTTP rather than opening the HTML file directly. Node 20+ and Python 3.10+ suffice; no third-party runtime packages. Import the downloaded CSV into Excel with **Data → From Text/CSV** to preserve identifiers and choose column types. The standalone scale audit checks every fact key, join domain and range. The SQL audit loads only the date partitions required by the decision evidence, and checks outputs against their source facts; it does not claim the chosen rows are globally optimal.
 
 **Design fingerprint:** parchment surface `#F7F3DF`, plum ink `#32213D`, mustard `#E6B941`, and a moss comparison accent `#365644`. A woven-grid store atlas pairs with a freight receipt; Georgia section heads, monospaced routing labels and semantic HTML controls separate the visual layers. Direction, labels and line weight carry meaning without relying on hue alone.
